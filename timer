@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Countdown – Recesso Forense</title>
+  <title>Countdown – Recesso Forense (até 19/12/2025 18:00)</title>
   <style>
     :root { color-scheme: dark; }
     html, body {
@@ -57,10 +57,13 @@
       text-transform: uppercase;
       font-size: .78rem;
     }
-    .target {
+    .target, .done {
       margin-top: 22px;
-      opacity: .7;
-      font-size: .9rem;
+      opacity: .85;
+      font-size: .95rem;
+    }
+    .done {
+      font-weight: 600;
     }
   </style>
 </head>
@@ -68,7 +71,7 @@
   <div class="wrap">
     <main>
       <h1>Contagem regressiva para o Recesso Forense</h1>
-      <div class="sub">Início: 20 de dezembro, 00:00 (horário local)</div>
+      <div class="sub">Limite: 19/12/2025 às 18:00 (horário local)</div>
 
       <section class="grid" aria-live="polite" aria-atomic="true">
         <div class="card"><div class="num" id="days">--</div><div class="label">Dias</div></div>
@@ -78,27 +81,26 @@
       </section>
 
       <div class="target" id="targetText"></div>
+      <div class="done" id="doneMsg" style="display:none;">Chegou o momento! 👏</div>
     </main>
   </div>
 
   <script>
-    // Retorna o próximo 20/12 00:00 no fuso local
-    function getNextRecessoStart(now = new Date()) {
-      const year = now.getFullYear();
-      const startThisYear = new Date(year, 11, 20, 0, 0, 0); // mês 11 = dezembro
-      return now < startThisYear ? startThisYear : new Date(year + 1, 11, 20, 0, 0, 0);
-    }
+    // Alvo fixo: 19/12/2025 às 18:00 no fuso local do usuário
+    const target = new Date(2025, 11, 19, 18, 0, 0); // mês 11 = dezembro
 
     const daysEl = document.getElementById('days');
     const hoursEl = document.getElementById('hours');
     const minutesEl = document.getElementById('minutes');
     const secondsEl = document.getElementById('seconds');
     const targetTextEl = document.getElementById('targetText');
-
-    let target = getNextRecessoStart();
+    const doneMsgEl = document.getElementById('doneMsg');
 
     function formatTarget(t) {
-      const opts = { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' };
+      const opts = {
+        day: '2-digit', month: '2-digit', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      };
       return t.toLocaleString(undefined, opts);
     }
 
@@ -106,15 +108,7 @@
 
     function pad(n) { return String(n).padStart(2, '0'); }
 
-    function tick() {
-      const now = new Date();
-      // Se por algum motivo já passou, avance para o próximo ano
-      if (now >= target) {
-        target = getNextRecessoStart(now);
-        targetTextEl.textContent = 'Alvo: ' + formatTarget(target);
-      }
-      const diffMs = target - now;
-
+    function update(diffMs) {
       const totalSeconds = Math.max(0, Math.floor(diffMs / 1000));
       const days = Math.floor(totalSeconds / (24 * 3600));
       const hours = Math.floor((totalSeconds % (24 * 3600)) / 3600);
@@ -127,8 +121,22 @@
       secondsEl.textContent = pad(seconds);
     }
 
-    tick(); // inicial
-    setInterval(tick, 1000);
+    function tick() {
+      const now = new Date();
+      const diff = target - now;
+
+      if (diff <= 0) {
+        update(0);
+        doneMsgEl.style.display = 'block';
+        clearInterval(timer);
+        return;
+      }
+      update(diff);
+    }
+
+    // inicial e intervalo
+    tick();
+    const timer = setInterval(tick, 1000);
   </script>
 </body>
 </html>
